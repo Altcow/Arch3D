@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="架構3D">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>全國電商 3D 架構圖</title>
+<meta name="claude:search" content="一張可 360 度旋轉、可全螢幕的 3D 系統架構圖，以全國電商為範例。黑底上用各色發光節點代表前端、閘道、微服務、快取、資料庫與部署流水線，連線上有光點流動代表資料傳輸。可播放瀏覽、下單、搶購尖峰、部署新版等情境，點節點看選型理由，手機上用可拖曳的底部面板操作。類似互動式架構藍圖、系統拓撲圖。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineer's study model, dark and precise
+   IDEA a holographic blueprint you walk around, layers stacked like floors
+   PICTURE full-screen rotatable 3D graph, glowing nodes, light packets on lines
+   COLOUR black ground, one hue per layer
+   TYPE Space Grotesk figures, Noto Sans TC text
+   LAYOUT canvas fills screen; slim tool bar top; side panel on wide screens, draggable bottom sheet on phones; everything can be hidden */
+:root{color-scheme:dark;--bg:#000;--ink:#e8edf5;--dim:#8a94a6;--line:#1f2733;--panel:rgba(9,12,19,.92);--acc:#34d399;--sh:112px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+button{font:inherit;color:inherit}
+#stage{position:fixed;inset:0;touch-action:none}
+#stage canvas{display:block}
+#labels{position:fixed;inset:0;pointer-events:none}
+.lb{pointer-events:auto;cursor:pointer;user-select:none;-webkit-user-select:none;font-size:12px;line-height:1.2;padding:3px 7px;border-radius:5px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.08);white-space:nowrap;margin-top:-20px}
+.lb b{font-weight:500}
+.lb small{display:block;color:var(--dim);font-size:10px}
+body.lbmin .lb small{display:none}
+.lb.on{border-color:currentColor;background:rgba(0,0,0,.85)}
+.lb.fade{opacity:.3}
+.lb.hid,.ly.hid{visibility:hidden;pointer-events:none}
+.ly{font:700 12px "Space Grotesk","Noto Sans TC",sans-serif;opacity:.6;white-space:nowrap;pointer-events:none}
+.top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px 18px;background:linear-gradient(#000 30%,rgba(0,0,0,0));pointer-events:none;z-index:5}
+.top>*{pointer-events:auto}
+h1{font:700 clamp(17px,2.4vw,26px)/1.1 "Space Grotesk","Noto Sans TC",sans-serif;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h1 span{font-weight:500;color:var(--dim);font-size:.7em;margin-left:8px}
+.tools{display:flex;gap:6px;flex:none}
+.ib{display:flex;align-items:center;gap:6px;height:40px;min-width:40px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:13px;justify-content:center}
+.ib svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ib[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.ib:focus-visible,.sc:focus-visible,.tabs button:focus-visible,.chip:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
+.pop{position:fixed;top:58px;right:14px;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;width:220px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.pop[hidden]{display:none}
+.pop p{margin:2px 6px 6px;color:var(--dim);font-size:12px}
+.chip{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:0 10px;border:0;border-radius:7px;background:none;cursor:pointer;text-align:left}
+.chip:hover{background:#121826}
+.chip i{width:10px;height:10px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;flex:none}
+.chip em{font-style:normal;color:var(--ink);flex:1}
+.chip b{font-weight:400;font-size:12px;color:var(--dim)}
+.chip[aria-pressed=false]{opacity:.4}
+.chip[aria-pressed=false] b::after{content:'已隱藏'}
+.chip[aria-pressed=true] b::after{content:'顯示'}
+#panel{position:fixed;z-index:4;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;backdrop-filter:blur(8px)}
+.grab{flex:none;position:relative}
+.handle{display:none;width:40px;height:5px;border-radius:3px;background:#3a4352;margin:8px auto 2px}
+.mini{display:flex;align-items:center;gap:10px;padding:8px 12px 10px 16px;border-bottom:1px solid var(--line)}
+.mtxt{flex:1;line-height:1.35;cursor:pointer}
+.mtxt b{display:block;font-size:14px}
+.mtxt span{display:block;color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtxt span em{font-style:normal;color:var(--acc);font-family:"Space Grotesk",sans-serif;margin-right:6px}
+.mbtn{display:flex;gap:4px;flex:none}
+.mbtn .ib{width:42px;padding:0}
+.fold{display:none}
+.tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
+.tabs button{flex:1;background:none;border:0;color:var(--dim);font-weight:500;font-size:14px;padding:10px 4px;min-height:44px;cursor:pointer;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
+.body{flex:1;overflow:auto;padding:14px 16px 24px;overscroll-behavior:contain}
+.pane{display:none}.pane.on{display:block}
+.sc{display:block;width:100%;text-align:left;background:#0d121b;border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-bottom:8px;cursor:pointer}
+.sc b{display:block}
+.sc small{color:var(--dim);font-size:13px}
+.sc.on{border-color:var(--acc);background:#0c1a15}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px}
+ol.steps{padding-left:22px;margin:8px 0 0}
+ol.steps li{color:var(--dim);margin-bottom:2px;font-size:14px;cursor:pointer;padding:4px 0}
+ol.steps li.on{color:var(--ink);font-weight:500}
+ol.steps li.on::marker{color:var(--acc)}
+.note{margin-top:12px;padding:10px 12px;border-left:3px solid #f87171;background:#1a0d0d;font-size:14px}
+h2{font:700 18px "Noto Sans TC",sans-serif;margin:0 0 2px}
+h3{font-size:13px;color:var(--dim);margin:14px 0 2px;font-weight:500}
+.tech{font:500 13px "Space Grotesk",sans-serif;color:var(--dim)}
+.pane p{margin:0 0 6px;font-size:14px}
+.empty{color:var(--dim);font-size:14px}
+.small{color:#5d6574;font-size:12px;margin-top:14px}
+.show{position:fixed;right:14px;top:12px;z-index:7;display:flex;gap:6px;opacity:.55;transition:opacity .2s}.show:hover,.show:focus-within{opacity:1}
+.fsb[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+#toast{top:auto;bottom:24px;white-space:normal;max-width:calc(100% - 32px);text-align:center}
+.show[hidden],.unfold[hidden]{display:none}
+.top,.show{padding-top:max(10px,env(safe-area-inset-top,0px))}
+.unfold{position:fixed;right:14px;top:62px;z-index:4}
+.hint{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:7px 14px;font-size:13px;white-space:nowrap;transition:opacity .5s;pointer-events:none}
+.hint.out{opacity:0}
+/* wide: side panel */
+body.side #panel{right:14px;top:62px;bottom:14px;width:360px;border-radius:12px;transition:transform .25s ease}
+body.side.fold #panel{transform:translateX(calc(100% + 24px))}
+body.side .fold{display:flex;position:absolute;right:8px;top:8px}
+body.side .mini{padding-right:56px}
+/* phone portrait: bottom sheet */
+body.sheet #panel{left:0;right:0;bottom:0;height:var(--sh);border-radius:16px 16px 0 0;border-bottom:0;transition:height .25s ease;padding-bottom:env(safe-area-inset-bottom,0px)}
+body.sheet #panel.drag{transition:none}
+body.sheet .handle{display:block}
+body.sheet .grab{touch-action:none;cursor:grab}
+body.sheet .mini{padding-top:4px}
+body.zen .top,body.zen #panel,body.zen .unfold{display:none}
+@media(max-width:760px){.ib span{display:none}.ib{padding:0;width:40px}.top{padding:8px 10px 16px}.tools{gap:4px}.pop{right:10px;top:54px}h1 span{display:none}}
+@media(max-height:519px){body.side #panel{width:300px;top:56px;bottom:8px;right:8px}.top{padding-top:6px}}
+@media(prefers-reduced-motion:reduce){#panel,.hint{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="labels"></div>
+<header class="top">
+<h1>全國電商架構<span>立體拆開看</span></h1>
+<nav class="tools">
+<button class="ib" id="bSpin" type="button" aria-pressed="true" title="自動旋轉"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span>自轉</span></button>
+<button class="ib" id="bReset" type="button" title="回正視角"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span>回正</span></button>
+<button class="ib" id="bLayers" type="button" aria-expanded="false" title="圖層"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/></svg><span>圖層</span></button>
+<button class="ib" id="bLabels" type="button" title="標籤顯示"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg><span id="lbTxt">標籤</span></button>
+<button class="ib fsb" id="bFs" type="button" title="全螢幕"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>全螢幕</span></button>
+<button class="ib" id="bZen" type="button" aria-pressed="false" title="隱藏介面，只看 3D 圖"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>隱藏介面</span></button>
+</nav>
+</header>
+<div class="pop" id="layerPop" hidden><p>點一下切換顯示</p><div id="chips"></div></div>
+<button class="ib unfold" id="bUnfold" type="button" hidden><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg><span>展開面板</span></button>
+<div class="hint" id="hint">單指拖曳旋轉・雙指縮放・點節點看說明</div>
+<aside id="panel">
+<div class="grab" id="grab">
+<i class="handle"></i>
+<div class="mini">
+<div class="mtxt" id="mtxt"><b id="mName">下單結帳</b><span id="mStep"></span></div>
+<div class="mbtn">
+<button class="ib" id="bPrev" type="button" title="上一步"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+<button class="ib" id="bPlay" type="button" title="暫停"><svg viewBox="0 0 24 24" id="playIco"><path d="M9 5v14M15 5v14"/></svg></button>
+<button class="ib" id="bNext" type="button" title="下一步"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+</div>
+</div>
+<button class="ib fold" id="bFold" type="button" title="收合面板"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+</div>
+<div class="tabs" role="tablist">
+<button type="button" data-t="p1" class="on">情境</button>
+<button type="button" data-t="p2">節點說明</button>
+<button type="button" data-t="p3">架構選型</button>
+</div>
+<div class="body">
+<div class="pane on" id="p1"><div class="grid2" id="scList"></div><ol class="steps" id="steps"></ol><div id="scNote"></div><p class="small">點步驟可跳到那一步。規模與選型為示範假設，非實際系統。</p></div>
+<div class="pane" id="p2"><div id="nodeInfo"></div></div>
+<div class="pane" id="p3">
+<h2>核心拆微服務，周邊合併</h2>
+<p class="tech">假設規模：日活 300 萬，搶購尖峰每秒 5 萬請求</p>
+<h3>選項比較</h3>
+<p><b>單體架構</b>：開發最快，但搶購時整台一起倒，訂單與庫存無法單獨加機器。</p>
+<p><b>全部微服務</b>：彈性最大，但 20 個以上的服務對中型團隊是維運負擔。</p>
+<p><b>混合（採用）</b>：流量會爆的訂單、庫存、購物車、金流、搜尋獨立部署、各自擴充；會員、通知這類穩定功能先合在一起，之後需要再拆。</p>
+<h3>三個關鍵決定</h3>
+<p>1. 庫存先扣 Redis，再非同步寫回資料庫：資料庫扛不住每秒 5 萬次扣減。</p>
+<p>2. 下單後丟進 Kafka 排隊：金流、物流、通知慢慢消化，使用者不用等。</p>
+<p>3. 訂單資料庫按會員分庫：單一資料庫寫入量有上限，分庫才能水平擴充。</p>
+<h3>部署與測試</h3>
+<p>推上 Git 後自動跑單元測試、打包、部到測試環境做整合與壓力測試，通過後先給 5% 流量試跑（金絲雀），監控沒異常才全量上線。到「情境」播放「部署新版本」可以看到整條路。</p>
+<p class="small">示範用的假設規模與選型，非實際系統。</p>
+</div>
+</div>
+</aside>
+<div class="show" id="zenBar" hidden><button class="ib fsb" id="bFs2" type="button" title="全螢幕"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button class="ib" id="bShow" type="button"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>顯示介面</span></button></div>
+<div class="hint out" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS2DRenderer.js"></script>
+<script>
+{
+const LAYERS=[
+{k:'user',n:'使用者端',c:'#22d3ee',y:21},{k:'edge',n:'邊緣網路',c:'#a78bfa',y:16.5},{k:'gw',n:'入口層',c:'#f472b6',y:12},
+{k:'svc',n:'服務層',c:'#34d399',y:7},{k:'mid',n:'中介層',c:'#fbbf24',y:2},{k:'data',n:'資料層',c:'#fb923c',y:-3},
+{k:'ops',n:'部署與監控',c:'#60a5fa',y:null},{k:'ext',n:'外部夥伴',c:'#cbd5e1',y:null}];
+const LC=Object.fromEntries(LAYERS.map(l=>[l.k,l]));
+const N=[
+['app','手機 App','Flutter','user','買家主要入口，佔流量約七成','一套程式碼出 iOS 與 Android，團隊人力省一半','改原生開發體驗較好，但要養兩組人'],
+['web','購物網站','Next.js','user','買家網頁版，商品頁要被 Google 搜到','伺服器端渲染對 SEO 友善','純前端 SPA 會讓商品頁搜尋排名變差'],
+['seller','商家後台','React','user','商家上架、看訂單、對帳','內部工具不需要 SEO，用最常見的框架好找人','—'],
+['cdn','CDN','Cloudflare','edge','圖片、JS 從離使用者最近的機房送出','全台都有節點，商品圖不用回主機拿','拿掉的話主機頻寬會先爆，圖片載入變慢'],
+['waf','防火牆 WAF','Cloudflare WAF','edge','擋機器人搶購、SQL 注入、DDoS','電商是攻擊大宗目標，和 CDN 同一家最好整合','沒有它，搶購時黃牛腳本會吃光庫存'],
+['lb','負載平衡','雲端 LB','gw','把請求平均分到多台閘道','雲端代管，不用自己顧','—'],
+['api','API 閘道','Kong','gw','統一入口：驗證、限流、轉送到各服務','限流在搶購時最關鍵，超量直接排隊不灌進後端','少了它，每個服務都要自己做驗證與限流'],
+['auth','身分驗證','Keycloak / OAuth2','gw','登入、Token 發放、第三方登入','開源、支援 LINE/Google 登入，不用自己寫','自寫登入最容易出資安問題'],
+['product','商品服務','.NET 8','svc','商品資料、規格、價格','讀多寫少，搭配快取就能扛','—'],
+['search','搜尋服務','.NET 8','svc','關鍵字搜尋、篩選、排序','獨立出來，搜尋流量暴增不影響下單','用資料庫 LIKE 查詢，百萬商品會慢到不能用'],
+['cart','購物車','.NET 8','svc','加入購物車、暫存選購','搶購時第二熱的服務，要能單獨加機器','—'],
+['order','訂單服務','.NET 8','svc','建立訂單、訂單狀態流轉','整個系統最核心，獨立部署、獨立資料庫','和其他功能綁在一起，一出錯全站下單停擺'],
+['stock','庫存服務','Go','svc','扣庫存、防超賣','唯一用 Go：要極高併發、低延遲','扣庫存慢一點就會超賣，賣出沒有的貨'],
+['pay','金流服務','.NET 8','svc','串接信用卡、LINE Pay、退款','金額相關獨立隔離，稽核與權限都較好管','—'],
+['ship','物流服務','.NET 8','svc','出貨單、超商取貨、配送追蹤','串接多家物流商，規則多變，獨立好改','—'],
+['member','會員與通知','.NET 8','svc','會員資料、點數、簡訊與推播','流量穩定，先合在一起，之後需要再拆','一開始就拆太細，維運人力不夠'],
+['kafka','訊息佇列','Kafka','mid','下單後的事件排隊，讓後續服務慢慢處理','大量事件可重播、不掉資料','改同步呼叫：金流一慢，整條下單卡住'],
+['redis','快取','Redis Cluster','mid','熱門商品、購物車、搶購庫存','記憶體讀寫，比資料庫快得多','沒有快取，資料庫在尖峰直接被打掛'],
+['job','排程','Hangfire','mid','對帳、取消逾時訂單、報表','跟 .NET 整合好，有管理畫面','—'],
+['odb','訂單資料庫','PostgreSQL 分庫','data','訂單與交易紀錄','按會員分成多個資料庫，寫入可水平擴充','單一資料庫寫入量有上限，雙 11 會塞爆'],
+['pdb','商品資料庫','PostgreSQL','data','商品主檔','讀多寫少，一主多從即可','—'],
+['es','搜尋引擎','Elasticsearch','data','全文檢索索引','中文斷詞、相關度排序、篩選都內建','—'],
+['s3','物件儲存','S3 相容儲存','data','商品圖片、發票 PDF','便宜、容量大，前面接 CDN','圖片放資料庫會拖慢所有查詢'],
+['dw','資料倉儲','BigQuery','data','銷售分析、報表','分析查詢不影響線上交易','直接在線上資料庫跑報表會拖垮交易'],
+['git','Git 版控','GitHub','ops','程式碼與合併審查','團隊最熟悉，和 CI 整合好','—'],
+['ci','自動測試','GitHub Actions','ops','單元測試、程式碼檢查、打包映像','每次推程式自動跑，壞掉不給合併','手動測試會漏，上線才發現'],
+['stg','測試環境','Kubernetes','ops','整合測試、壓力測試','與正式環境同規格，壓測結果才可信','—'],
+['canary','金絲雀發布','Argo Rollouts','ops','新版先給 5% 流量試跑','出問題只影響少數人，可一鍵回滾','一次全量上線，有錯就全站出事'],
+['k8s','正式環境','Kubernetes','ops','所有服務在這裡運行、自動擴充','流量上來自動加機器，退了自動縮','手動開機器跟不上搶購的瞬間流量'],
+['mon','監控告警','Prometheus + Grafana','ops','看每個服務的延遲、錯誤率','開源標準組合，告警可接 LINE','出事要等客訴才知道'],
+['bank','信用卡收單','銀行 / 第三方支付','ext','實際扣款','外部夥伴，不自己做','—'],
+['carrier','物流商','超商 / 宅配 API','ext','實際配送','外部夥伴','—']];
+const NODES=N.map(a=>({id:a[0],name:a[1],tech:a[2],layer:a[3],role:a[4],why:a[5],alt:a[6]}));
+const NI=Object.fromEntries(NODES.map(n=>[n.id,n]));
+const E=[['app','cdn'],['web','cdn'],['seller','cdn'],['cdn','waf'],['waf','lb'],['lb','api'],['api','auth'],
+['api','product'],['api','search'],['api','cart'],['api','order'],['api','member'],['api','pay'],
+['product','redis'],['product','pdb'],['search','es'],['cart','redis'],['order','stock'],['stock','redis'],
+['order','kafka'],['kafka','pay'],['kafka','ship'],['kafka','member'],['kafka','dw'],['order','odb'],['pay','odb'],
+['product','s3'],['s3','cdn'],['job','odb'],['job','kafka'],['pay','bank'],['ship','carrier'],['pdb','es'],
+['git','ci'],['ci','stg'],['stg','canary'],['canary','k8s'],['k8s','mon'],['mon','api'],['mon','order']];
+const SC=[
+{k:'browse',n:'瀏覽商品',d:'大部分在快取就結束',p:[['app','cdn','手機開 App，圖片由 CDN 就近送出'],['cdn','waf','動態請求先過防火牆'],['waf','lb','分流到多台閘道'],['lb','api','閘道檢查 Token、限流'],['api','product','轉給商品服務'],['product','redis','先查快取，九成請求在這裡結束'],['product','pdb','快取沒有才查資料庫，並回填快取']]},
+{k:'order',n:'下單結帳',d:'跨最多服務的一條路',p:[['web','cdn','網頁按下結帳'],['cdn','waf','過防火牆'],['waf','lb','分流'],['lb','api','閘道驗證身分'],['api','order','建立訂單'],['order','stock','庫存服務扣量'],['stock','redis','在 Redis 原子扣減，防超賣'],['order','odb','訂單寫入分庫'],['order','kafka','丟出「已下單」事件，馬上回應使用者'],['kafka','pay','金流服務接手扣款'],['pay','bank','向銀行請款'],['kafka','ship','物流建立出貨單'],['ship','carrier','通知超商或宅配'],['kafka','member','發推播：訂單成立']]},
+{k:'peak',n:'搶購尖峰',d:'看哪裡會先塞',hot:['api','cart','order','stock','redis','kafka'],note:'紅色閃爍是壓力最大的地方。對策：閘道限流排隊、庫存只在 Redis 扣、訂單事件進 Kafka 慢慢消化、Kubernetes 自動加機器。資料庫沒有被直接衝擊。',p:[['app','cdn','大量使用者同時湧入'],['cdn','waf','防火牆擋掉黃牛腳本'],['waf','lb','分流'],['lb','api','閘道限流：超量者進排隊頁'],['api','cart','購物車服務自動擴到 30 台'],['api','order','訂單服務自動擴到 40 台'],['order','stock','庫存扣減'],['stock','redis','Redis 每秒處理 5 萬次扣減'],['order','kafka','事件排隊，後續慢慢消化']]},
+{k:'deploy',n:'部署新版本',d:'從推程式到上線',p:[['git','ci','推上 Git，自動觸發測試'],['ci','stg','單元測試通過，部到測試環境'],['stg','canary','整合與壓力測試通過，開始金絲雀發布'],['canary','k8s','5% 流量試跑 30 分鐘無異常，全量上線'],['k8s','mon','監控持續看延遲與錯誤率'],['mon','order','發現異常即自動回滾']]}];
+
+const $=id=>document.getElementById(id);
+const body=document.body,panel=$('panel');
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+// ---------- scene ----------
+const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x000000,0.011);
+const cam=new THREE.PerspectiveCamera(50,1,0.1,500);
+const ren=new THREE.WebGLRenderer({antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,1.75));ren.setClearColor(0x000000);
+$('stage').appendChild(ren.domElement);
+const lab=new THREE.CSS2DRenderer();
+Object.assign(lab.domElement.style,{position:'absolute',inset:'0',pointerEvents:'none'});
+$('labels').appendChild(lab.domElement);
+const ctl=new THREE.OrbitControls(cam,ren.domElement);
+ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.minDistance=10;ctl.maxDistance=110;ctl.autoRotate=true;ctl.autoRotateSpeed=.6;ctl.enablePan=true;
+const HOME_T=new THREE.Vector3(0,9,0),HOME_C=new THREE.Vector3(34,24,42);
+ctl.target.copy(HOME_T);cam.position.copy(HOME_C);
+
+const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const rad=n=>n<4?6:n<6?9:13;
+const groups={};NODES.forEach(n=>(groups[n.layer]=groups[n.layer]||[]).push(n));
+Object.entries(groups).forEach(([k,arr])=>{
+  if(k==='ops'){arr.forEach((n,i)=>{const t=i/(arr.length-1);n.pos=new THREE.Vector3(24,20-t*21,-14+t*18)});return}
+  if(k==='ext'){arr.forEach((n,i)=>{n.pos=new THREE.Vector3(-23,8-i*7,8)});return}
+  const r=rad(arr.length);
+  arr.forEach((n,i)=>{const a=i/arr.length*Math.PI*2+(k==='svc'?0.2:0.6);n.pos=new THREE.Vector3(Math.cos(a)*r,LC[k].y,Math.sin(a)*r)});
+});
+const tags=[];
+LAYERS.forEach(L=>{
+  L.objs=[];if(L.y===null)return;
+  const r=rad(groups[L.k].length)+2.5;
+  const ring=new THREE.Mesh(new THREE.RingGeometry(r-.05,r,96),new THREE.MeshBasicMaterial({color:L.c,transparent:true,opacity:.35,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2;ring.position.y=L.y;
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(r,96),new THREE.MeshBasicMaterial({color:L.c,transparent:true,opacity:.035,side:THREE.DoubleSide,depthWrite:false}));
+  disc.rotation.x=-Math.PI/2;disc.position.y=L.y;
+  const d=document.createElement('div');d.className='ly';d.style.color=L.c;d.textContent=L.n;
+  const o=new THREE.CSS2DObject(d);o.position.set(-r,L.y,0);
+  scene.add(ring,disc,o);L.objs=[ring,disc,o];tags.push({el:d,obj:o,pos:o.position,ly:true});
+});
+const grid=new THREE.GridHelper(90,45,0x111827,0x0a0f18);grid.position.y=-6;scene.add(grid);
+
+const pickables=[];
+NODES.forEach(n=>{
+  const col=new THREE.Color(LC[n.layer].c);
+  n.core=new THREE.Mesh(new THREE.SphereGeometry(.42,20,16),new THREE.MeshBasicMaterial({color:col}));
+  n.hit=new THREE.Mesh(new THREE.SphereGeometry(1.3,8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+  n.hit.userData.id=n.id;pickables.push(n.hit);
+  n.halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:col,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));
+  n.halo.scale.set(3,3,1);
+  [n.core,n.hit,n.halo].forEach(m=>m.position.copy(n.pos));
+  const d=document.createElement('div');d.className='lb';d.style.color=LC[n.layer].c;
+  const b=document.createElement('b');b.textContent=n.name;const s=document.createElement('small');s.textContent=n.tech;d.append(b,s);
+  d.addEventListener('click',ev=>{ev.stopPropagation();select(n.id)});
+  n.obj=new THREE.CSS2DObject(d);n.obj.position.copy(n.pos);n.el=d;n.heat=0;n.on=true;
+  scene.add(n.core,n.hit,n.halo,n.obj);tags.push({el:d,obj:n.obj,pos:n.pos,node:n});
+});
+const EDGES=E.map(([a,b])=>{
+  const A=NI[a].pos,B=NI[b].pos;const mid=A.clone().lerp(B,.5);if(Math.abs(A.y-B.y)<.5)mid.y+=1.6;
+  const curve=new THREE.QuadraticBezierCurve3(A.clone(),mid,B.clone());
+  const mat=new THREE.LineBasicMaterial({color:new THREE.Color(LC[NI[a].layer].c),transparent:true,opacity:.22});
+  const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(40)),mat);scene.add(line);
+  return {a,b,curve,line,mat,glow:0};
+});
+const EK=Object.fromEntries(EDGES.map(e=>[e.a+'>'+e.b,e]));
+const packets=[];
+function spawn(e,color,speed,size,rev){
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+  s.scale.set(size,size,1);scene.add(s);packets.push({s,e,t:0,speed,rev});
+}
+
+// ---------- layout: side panel or bottom sheet ----------
+let mode='side',sheet='mini',folded=false,zen=false;
+const SH=()=>({mini:$('grab').offsetHeight+2,half:Math.round(innerHeight*.5),full:innerHeight-64});
+function setSheet(s){sheet=s;panel.style.setProperty('height',SH()[s]+'px');offset(SH()[s])}
+function offset(sh){
+  const w=innerWidth,h=innerHeight;let ox=0,oy=0;
+  if(!zen){if(mode==='sheet')oy=Math.max(0,(sh-50)/2);else if(!folded)ox=(panel.offsetWidth+14)/2}
+  cam.setViewOffset(w,h,ox,oy,w,h);cam.updateProjectionMatrix();
+}
+function layout(){
+  const w=innerWidth,h=innerHeight;
+  mode=(w<=760&&h>=520)?'sheet':'side';
+  body.classList.toggle('sheet',mode==='sheet');body.classList.toggle('side',mode==='side');
+  ren.setSize(w,h);lab.setSize(w,h);cam.aspect=w/h;
+  if(mode==='sheet'){panel.style.removeProperty('transform');setSheet(sheet)}else{panel.style.removeProperty('height');offset(0)}
+  $('bUnfold').hidden=!(mode==='side'&&folded&&!zen);
+}
+addEventListener('resize',layout);
+
+// sheet drag
+{let y0=0,h0=0,moved=0,t0=0;const g=$('grab');
+g.addEventListener('pointerdown',e=>{if(mode!=='sheet'||e.target.closest('.mbtn'))return;y0=e.clientY;h0=panel.offsetHeight;moved=0;t0=performance.now();panel.classList.add('drag');g.setPointerCapture(e.pointerId)});
+g.addEventListener('pointermove',e=>{if(!panel.classList.contains('drag'))return;const dy=e.clientY-y0;moved=Math.max(moved,Math.abs(dy));const hh=Math.min(Math.max(h0-dy,SH().mini),innerHeight-64);panel.style.height=hh+'px';offset(hh)});
+const end=e=>{if(!panel.classList.contains('drag'))return;panel.classList.remove('drag');
+  if(moved<6){setSheet(sheet==='mini'?'half':'mini');return}
+  const hh=panel.offsetHeight,v=(e.clientY-y0)/(performance.now()-t0),S=SH();
+  let pick=Object.keys(S).reduce((a,k)=>Math.abs(S[k]-hh)<Math.abs(S[a]-hh)?k:a,'mini');
+  if(v<-.5)pick=hh<S.half?'half':'full';if(v>.5)pick=hh>S.half?'half':'mini';setSheet(pick)};
+g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);}
+
+$('bFold').addEventListener('click',()=>{folded=true;body.classList.add('fold');$('bUnfold').hidden=false;offset(0)});
+$('bUnfold').addEventListener('click',()=>{folded=false;body.classList.remove('fold');$('bUnfold').hidden=true;offset(0)});
+$('bZen').addEventListener('click',()=>{zen=true;body.classList.add('zen');$('zenBar').hidden=false;closePop();layout()});
+$('bShow').addEventListener('click',()=>{zen=false;body.classList.remove('zen');$('zenBar').hidden=true;layout()});
+const toast=$('toast');let toT=0;function say(m){toast.textContent=m;toast.classList.remove('out');clearTimeout(toT);toT=setTimeout(()=>toast.classList.add('out'),4500)}
+const de=document.documentElement;const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function fsSync(){const on=!!fsEl();document.querySelectorAll('.fsb').forEach(b=>{b.setAttribute('aria-pressed',on);b.title=on?'離開全螢幕':'全螢幕'});setTimeout(layout,60)}
+function fsFail(){if(fsEl())return;if(!zen)$('bZen').click();say('這個瀏覽器不讓網頁全螢幕（iPhone 與 LINE 內建瀏覽器常見），已改成隱藏介面。')}
+function toggleFs(){if(fsEl()){const x=document.exitFullscreen||document.webkitExitFullscreen;try{const r=x.call(document);if(r&&r.catch)r.catch(()=>{})}catch(e){}return}
+  const f=de.requestFullscreen||de.webkitRequestFullscreen;if(!f){fsFail();return}
+  try{const r=f.call(de);if(r&&r.catch)r.catch(fsFail)}catch(e){fsFail();return}setTimeout(fsFail,900)}
+document.querySelectorAll('.fsb').forEach(b=>b.addEventListener('click',toggleFs));
+if(matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches)document.querySelectorAll('.fsb').forEach(b=>b.remove());
+document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);
+
+// ---------- tools ----------
+const bSpin=$('bSpin');
+function spin(on){ctl.autoRotate=on;bSpin.setAttribute('aria-pressed',on)}
+bSpin.addEventListener('click',()=>spin(!ctl.autoRotate));
+ctl.addEventListener('start',()=>{spin(false);hideHint()});
+let tw=null;
+function flyTo(t,c){tw={t0:ctl.target.clone(),t1:t.clone(),c0:cam.position.clone(),c1:c?c.clone():null,k:0}}
+const homeC=()=>innerWidth/innerHeight<.8?HOME_T.clone().add(HOME_C.clone().sub(HOME_T).multiplyScalar(1.2)):HOME_C;
+$('bReset').addEventListener('click',()=>flyTo(HOME_T,homeC()));
+const LBM=[['full','標籤：完整'],['min','標籤：精簡'],['off','標籤：只看重點']];
+let lbm=innerWidth<=760?1:0;
+function setLbm(i){lbm=i;body.classList.toggle('lbmin',LBM[i][0]!=='full');$('lbTxt').textContent=LBM[i][1];$('bLabels').title=LBM[i][1]}
+$('bLabels').addEventListener('click',()=>setLbm((lbm+1)%3));
+const pop=$('layerPop'),bL=$('bLayers');
+$('chips').innerHTML=LAYERS.map(L=>`<button class="chip" type="button" data-k="${L.k}" aria-pressed="true" style="color:${L.c}"><i></i><em>${L.n}</em><b></b></button>`).join('');
+function closePop(){pop.hidden=true;bL.setAttribute('aria-expanded','false')}
+bL.addEventListener('click',e=>{e.stopPropagation();pop.hidden=!pop.hidden;bL.setAttribute('aria-expanded',String(!pop.hidden))});
+document.addEventListener('click',e=>{if(!pop.hidden&&!e.target.closest('#layerPop'))closePop()});
+$('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;const on=c.getAttribute('aria-pressed')!=='true';c.setAttribute('aria-pressed',String(on));const k=c.dataset.k;
+  NODES.filter(n=>n.layer===k).forEach(n=>{n.on=on;n.core.visible=n.halo.visible=n.obj.visible=on});
+  LC[k].objs.forEach(o=>o.visible=on);EDGES.forEach(e=>e.line.visible=NI[e.a].on&&NI[e.b].on);
+  if(sel&&!NI[sel].on)clearSel()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePop();clearSel()}if(e.key==='h'&&!e.target.closest('input')){(zen?$('bShow'):$('bZen')).click()}if(e.key==='f'){toggleFs()}});
+
+// hint
+const hint=$('hint');let hintOff=false;
+function hideHint(){if(hintOff)return;hintOff=true;hint.classList.add('out');store.set('arch3d-hint','1')}
+if(store.get('arch3d-hint'))hint.remove();else setTimeout(hideHint,5000);
+
+// ---------- tabs & selection ----------
+const tabs=[...document.querySelectorAll('.tabs button')];
+function tab(id){tabs.forEach(b=>b.classList.toggle('on',b.dataset.t===id));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===id))}
+tabs.forEach(b=>b.addEventListener('click',()=>{tab(b.dataset.t);if(mode==='sheet'&&sheet==='mini')setSheet('half')}));
+let sel=null;const EMPTY='<p class="empty">點畫面上任一節點，這裡會顯示它負責什麼、為什麼選它、換掉會怎樣。點空白處取消選取。</p>';
+$('nodeInfo').innerHTML=EMPTY;
+function select(id){
+  sel=id;const n=NI[id];
+  const nb=new Set([id]);EDGES.forEach(e=>{if(e.a===id)nb.add(e.b);if(e.b===id)nb.add(e.a)});
+  NODES.forEach(m=>{m.el.classList.toggle('on',m.id===id);m.el.classList.toggle('fade',!nb.has(m.id))});
+  EDGES.forEach(e=>e.mat.opacity=(e.a===id||e.b===id)?.85:.06);
+  const box=$('nodeInfo');box.innerHTML='';
+  const h=document.createElement('h2');h.textContent=n.name;h.style.color=LC[n.layer].c;
+  const t=document.createElement('div');t.className='tech';t.textContent=n.tech+'・'+LC[n.layer].n;box.append(h,t);
+  [['負責什麼',n.role],['為什麼選它',n.why],['換掉或拿掉會怎樣',n.alt]].forEach(([k,v])=>{if(v==='—')return;const a=document.createElement('h3');a.textContent=k;const p=document.createElement('p');p.textContent=v;box.append(a,p)});
+  const a=document.createElement('h3');a.textContent='連到';box.append(a);
+  const wrap=document.createElement('div');wrap.className='grid2';
+  EDGES.filter(e=>e.a===id||e.b===id).forEach(e=>{const o=NI[e.a===id?e.b:e.a];const b=document.createElement('button');b.type='button';b.className='sc';b.style.color=LC[o.layer].c;const s=document.createElement('b');s.textContent=(e.a===id?'→ ':'← ')+o.name;b.append(s);b.addEventListener('click',()=>select(o.id));wrap.append(b)});
+  box.append(wrap);
+  tab('p2');if(mode==='sheet'&&sheet==='mini')setSheet('half');
+  spin(false);flyTo(n.pos,null);
+}
+function clearSel(){if(!sel)return;sel=null;NODES.forEach(m=>m.el.classList.remove('on','fade'));EDGES.forEach(e=>e.mat.opacity=.22);$('nodeInfo').innerHTML=EMPTY}
+const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null;
+ren.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];hideHint();closePop()});
+ren.domElement.addEventListener('pointerup',e=>{
+  if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>8)return;down=null;
+  mv.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(mv,cam);
+  const hit=ray.intersectObjects(pickables.filter(p=>NI[p.userData.id].on))[0];
+  if(hit)select(hit.object.userData.id);else clearSel();
+});
+
+// ---------- scenarios ----------
+let cur=null,step=0,stepT=0,playing=true;
+$('scList').innerHTML=SC.map(s=>`<button type="button" class="sc" data-k="${s.k}"><b>${s.n}</b><small>${s.d}</small></button>`).join('');
+$('scList').addEventListener('click',e=>{const b=e.target.closest('.sc');if(b)play(b.dataset.k)});
+$('steps').addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;step=[...li.parentNode.children].indexOf(li);stepT=0;fire()});
+function play(k){
+  cur=SC.find(s=>s.k===k);step=0;stepT=0;
+  document.querySelectorAll('#scList .sc').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  $('steps').innerHTML=cur.p.map(p=>`<li>${p[2]}</li>`).join('');
+  $('scNote').innerHTML='';if(cur.note){const d=document.createElement('div');d.className='note';d.textContent=cur.note;$('scNote').append(d)}
+  NODES.forEach(n=>n.heat=0);(cur.hot||[]).forEach(id=>NI[id].heat=1);
+  $('mName').textContent=cur.n;setPlay(true);fire();
+}
+let stepSet=new Set(),pathSet=new Set();
+function fire(){
+  const [a,b,txt]=cur.p[step];const e=EK[a+'>'+b]||EK[b+'>'+a];
+  [...$('steps').children].forEach((li,i)=>li.classList.toggle('on',i===step));
+  const ms=$('mStep');ms.textContent='';const em=document.createElement('em');em.textContent=(step+1)+'/'+cur.p.length;ms.append(em,txt);
+  stepSet=new Set([a,b]);pathSet=new Set(cur.p.flatMap(p=>[p[0],p[1]]));
+  if(e){const n=cur.k==='peak'?6:1;for(let i=0;i<n;i++)setTimeout(()=>spawn(e,0xffffff,.9,1.5,!EK[a+'>'+b]),i*90);e.glow=1}
+}
+function setPlay(on){playing=on;$('bPlay').title=on?'暫停':'播放';$('playIco').innerHTML=on?'<path d="M9 5v14M15 5v14"/>':'<path d="M7 4v16l13-8z"/>'}
+$('bPlay').addEventListener('click',()=>setPlay(!playing));
+$('bNext').addEventListener('click',()=>{step=(step+1)%cur.p.length;stepT=0;fire()});
+$('bPrev').addEventListener('click',()=>{step=(step-1+cur.p.length)%cur.p.length;stepT=0;fire()});
+
+// ---------- label de-cluttering ----------
+const pv=new THREE.Vector3();
+function declutter(){
+  const W=innerWidth,H=innerHeight,cp=cam.position,list=[];
+  const nbSel=new Set();if(sel){nbSel.add(sel);EDGES.forEach(e=>{if(e.a===sel)nbSel.add(e.b);if(e.b===sel)nbSel.add(e.a)})}
+  for(const t of tags){
+    if(!t.obj.visible){continue}
+    pv.copy(t.pos).project(cam);if(pv.z>1||pv.z<-1){continue}
+    let s=-t.pos.distanceTo(cp);const id=t.node&&t.node.id;
+    if(t.ly)s-=1e5;else{if(id===sel)s+=1e7;if(stepSet.has(id))s+=1e6;if(nbSel.has(id))s+=5e5;if(t.node.heat)s+=2e5;if(pathSet.has(id))s+=1e5}
+    if(LBM[lbm][0]==='off'&&!t.ly&&s<5e4){t.el.classList.add('hid');continue}
+    const w=t.el.offsetWidth||60,h=t.el.offsetHeight||18,x=(pv.x+1)/2*W,y=(1-pv.y)/2*H-20;
+    list.push({t,s,x0:x-w/2-2,x1:x+w/2+2,y0:y-h/2-2,y1:y+h/2+2});
+  }
+  list.sort((a,b)=>b.s-a.s);const placed=[];
+  for(const r of list){const hit=placed.some(p=>r.x0<p.x1&&r.x1>p.x0&&r.y0<p.y1&&r.y1>p.y0);r.t.el.classList.toggle('hid',hit);if(!hit)placed.push(r)}
+}
+
+// ---------- loop ----------
+const clock=new THREE.Clock();let time=0,fr=0;
+function tick(){
+  const dt=Math.min(clock.getDelta(),.05);time+=dt;fr++;
+  const rate=(cur&&cur.k==='peak'?.9:.18)*(mode==='sheet'?.6:1);
+  if(Math.random()<rate){const e=EDGES[Math.random()*EDGES.length|0];if(e.line.visible&&NI[e.a].layer!=='ops')spawn(e,new THREE.Color(LC[NI[e.a].layer].c),.35+Math.random()*.3,.7,false)}
+  for(let i=packets.length-1;i>=0;i--){const p=packets[i];p.t+=dt*p.speed;
+    if(p.t>=1){scene.remove(p.s);p.s.material.dispose();packets.splice(i,1);continue}
+    p.s.visible=p.e.line.visible;p.s.position.copy(p.e.curve.getPoint(p.rev?1-p.t:p.t));p.s.material.opacity=Math.sin(p.t*Math.PI)}
+  EDGES.forEach(e=>{if(e.glow>0){e.glow=Math.max(0,e.glow-dt*.5);e.mat.opacity=Math.max(sel?(e.a===sel||e.b===sel?.85:.06):.22,e.glow)}});
+  NODES.forEach(n=>{const hot=n.heat?(.5+.5*Math.sin(time*8)):0;n.halo.material.color.set(hot>.01?0xff3b3b:LC[n.layer].c);n.halo.material.opacity=.55+hot*.4;const s=3+hot*2.2;n.halo.scale.set(s,s,1)});
+  if(cur&&playing){stepT+=dt;if(stepT>1.8){stepT=0;step=(step+1)%cur.p.length;fire()}}
+  if(tw){tw.k=Math.min(1,tw.k+dt/.7);const q=1-(1-tw.k)**3;const nt=tw.t0.clone().lerp(tw.t1,q);
+    if(tw.c1)cam.position.copy(tw.c0.clone().lerp(tw.c1,q));else cam.position.copy(tw.c0.clone().add(nt.clone().sub(tw.t0)));
+    ctl.target.copy(nt);if(tw.k>=1)tw=null}
+  ctl.update();ren.render(scene,cam);lab.render(scene,cam);
+  if(fr%3===0)declutter();
+  requestAnimationFrame(tick);
+}
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)spin(false);
+setLbm(lbm);layout();cam.position.copy(homeC());play('order');tick();
+}
+</script>
+</body>
+</html>
