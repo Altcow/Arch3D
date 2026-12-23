@@ -318,9 +318,9 @@ const WORKS = [
     status: "個人作品，用 AI 提示詞獨立開發",
     links: [["開始玩", "https://altcow.github.io/happy-academy-web/"]],
     intro: "給 3 到 6 歲的孩子，用點一點、拖一拖的小遊戲學英語和數字，每一題都有語音。",
-    problem: "",
-    why: "",
-    dropped: "",
+    problem: "孩子會亂點換關和字幕按鈕，玩到一半關卡一直跳。所以把換關按鈕從關卡畫面拿掉，換關和字幕交給家長控制。",
+    why: "家長用自己的手機掃一次 QR，或輸入 6 位數字，就能遙控孩子的 iPad。指令由 Firebase 轉送，只傳換關、字幕和目前位置，不傳學習紀錄。",
+    dropped: "兩台直接連線（WebRTC）。它要互相掃兩次 QR，但遙控只是單向下指令，步驟太多。",
     arch: {
       main: [
         { kind: "front", name: "前端", where: "iPad 或手機的瀏覽器", boxes: [
@@ -339,7 +339,7 @@ const WORKS = [
       ],
       base: [
         { kind: "ext", name: "外部服務", where: "", boxes: [
-          ["Firebase", "家長手機配對遙控，匿名登入"]
+          ["Firebase", "把家長手機按的「換關、字幕」傳到孩子的 iPad。只在配對遙控時連線，平常玩不會用到"]
         ] },
         { kind: "cloud", name: "雲端與架設", where: "", boxes: [
           ["GitHub Pages", "放網頁檔案，打開網址就能用"],
