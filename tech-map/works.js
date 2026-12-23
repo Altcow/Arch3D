@@ -31,6 +31,34 @@ const WORKS = [
     alt: "AI 文件問答系統總覽。一台 Oracle Cloud 主機用 Docker 跑 Vue、C# API、Ollama 和 PostgreSQL，AI 回答由外部服務提供。"
   },
   {
+    id: "bike-mes",
+    tab: "MES 腳踏車",
+    title: "BikeMES：腳踏車工廠製造管理系統",
+    status: "個人作品，用 AI 提示詞獨立開發",
+    intro: "從接單、排程、生產、品檢到出貨和會計，都在同一套系統裡完成。",
+    problem: "",
+    why: "",
+    dropped: "",
+    flows: [
+      { name: "一張訂單怎麼走", steps: [
+        ["客戶訂單", "業務輸入訂單"],
+        ["工單", "生管開工單、算用料"],
+        ["甘特圖", "排出每一站的時間"],
+        ["品檢", "放行，或先扣住"],
+        ["出貨、會計", "出貨後進入帳務"]
+      ]},
+      { name: "按下查詢時", steps: [
+        ["Vue 3", "使用者操作畫面"],
+        ["ASP.NET Core API", "確認登入和權限"],
+        ["EF Core、Dapper", "分別查單筆和報表"],
+        ["SQL Server", "讀出訂單和工單"],
+        ["Vue 3", "畫出甘特圖"]
+      ]}
+    ],
+    shot: true, image: "bike-mes.jpg", width: 1440, height: 810,
+    alt: "BikeMES 的生產甘特圖。左邊是功能選單，右邊依訂單列出工單，並標示每一站的時間和交期。"
+  },
+  {
     id: "lord-domain",
     tab: "城主領地",
     title: "城主領地：經營一座城",
