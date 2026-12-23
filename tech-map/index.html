@@ -32,16 +32,18 @@ button{font:inherit;color:inherit;background:none;cursor:pointer;border:1.5px so
 @media(max-width:860px){.base{grid-template-columns:repeat(4,minmax(0,1fr))}#d{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.base{grid-template-columns:repeat(2,minmax(0,1fr))}.row>span{width:100%}}
 @media(prefers-reduced-motion:reduce){.e.on{animation:none}}
-.ti{font-size:clamp(21px,2.4vw,27px);line-height:1.25;font-weight:900;margin:6px 0 14px}#systems,#poc{margin-top:48px}.pic{display:block;max-width:1008px;margin:auto}.pic img{display:block;width:100%;height:auto;border-radius:10px;background:#fff}
+.ti{font-size:clamp(21px,2.4vw,27px);line-height:1.25;font-weight:900;margin:6px 0 14px}#tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:2px solid #41587a;margin-bottom:22px}#tabs a{color:#c6d4e6;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:8px 8px 0 0}#tabs a[aria-current]{background:#eef4fc;color:#081120}@media(max-width:520px){#tabs a{padding:11px 10px;font-size:15px}}.stat{color:#ffb04a;font-weight:700;margin-bottom:6px}.intro{font-size:18px;max-width:62ch;margin-bottom:20px}.think{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 28px;margin-bottom:22px}.think h3,.flow h3{margin:0 0 6px;font-size:17px}.flow{margin-bottom:22px}.flow ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 26px}.flow li{position:relative;flex:1 1 130px;max-width:190px;background:#dfeafe;color:#10203a;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.4}.flow li b{display:block;font-size:17px}.flow li+li::before{content:"";position:absolute;left:-19px;top:50%;margin-top:-7px;border:7px solid transparent;border-left:11px solid #ffb04a;border-right:0}@media(max-width:600px){.flow ol{flex-direction:column;gap:20px}.flow li{max-width:none;flex:none}.flow li+li::before{left:50%;top:-15px;margin:0 0 0 -7px;border:7px solid transparent;border-top:11px solid #ffb04a;border-bottom:0}}.pic{display:block;max-width:1008px;margin:auto}.pic img{display:block;width:100%;height:auto;border-radius:10px;background:#fff}
 .ov{display:grid;grid-template-columns:minmax(0,1fr) 10px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:0;border-radius:10px;overflow:hidden;color:#10203a}
 .ov section{padding:14px 14px 18px}.ov h3{font-size:18px;margin:0 0 10px}.ov ul{list-style:none;display:flex;flex-wrap:wrap;gap:7px}.ov li{background:#fff;border:1.5px solid #5b7597;border-radius:6px;padding:3px 10px;font-weight:700;font-size:15px}
 .ov .edge{display:grid;grid-row:1/3;grid-column:1}.ov .wall{grid-row:1/3;grid-column:2;background:#e39a2d}.ov .ai{grid-column:3/-1}.ov .wide{grid-column:1/-1}
 @media(max-width:700px){.ov{grid-template-columns:minmax(0,1fr)}.ov section,.ov .edge,.ov .ai,.ov .wall{grid-column:1;grid-row:auto}.ov .wall{height:10px}}
 </style></head><body><main>
 <h1>網路世界技術地圖</h1>
-<h2 class="ti">第一張：哪個區塊用哪些技術</h2>
+<nav id="tabs" aria-label="分頁"></nav>
+<section class="page" id="p-map"><h2 class="ti">哪個區塊用哪些技術</h2>
 <div class="ov" id="ov"></div>
-<h2 class="ti" id="systems">第二張：三個系統怎麼設計</h2>
+</section>
+<section class="page" id="p-systems" hidden><h2 class="ti">三個系統怎麼設計</h2>
 <div class="row"><span>選系統</span><div class="row" id="g0" style="margin:0"></div></div>
 <div class="row"><span>看什麼</span><div class="row" id="g1" style="margin:0"></div></div>
 <div class="say" aria-live="polite"><h3 id="h"></h3><p id="p"></p></div>
@@ -49,10 +51,9 @@ button{font:inherit;color:inherit;background:none;cursor:pointer;border:1.5px so
 <div id="m"></div>
 <p class="cap">下面這些不在路上，但整套系統都靠它們撐著</p><div class="base" id="base"></div>
 <div id="d" aria-live="polite"></div>
-<h2 class="ti" id="poc">第三張：AI 文件問答系統實例</h2>
-<p class="cap" style="margin:0 0 12px">把前面的技術組成一套小系統：一台免費主機，用 Docker 跑 Vue、C#、Ollama 和 PostgreSQL。點圖可以放大。</p>
-<a class="pic" href="rag-poc.png"><img src="rag-poc.png" width="1008" height="897" loading="lazy" alt="AI 文件問答系統總覽。使用者從瀏覽器連到 Oracle Cloud 主機上的 Vue 前端，C# API 請 Ollama 把問題轉成向量，從 PostgreSQL 找出相近段落，再交給外部 AI 服務回答。上傳文件時，段落和向量會存進 PostgreSQL。"></a>
-</main><script>{
+</section>
+<div id="works"></div>
+</main><script src="works.js"></script><script>{
 // 方框 id:[欄,列,名稱,一句話,（保留）,顏色類,做什麼,常見工具,沒有它會怎樣]；欄 0 = 地圖下方
 const N={
 dns:[1,1,"DNS","網址換成位址",0,"n","把好記的網址，換成主機的位址。","Cloudflare DNS、網域商","輸入網址找不到網站。"],
@@ -106,7 +107,13 @@ m:[["系統設計","設備派修：機台一出狀況，對的人馬上知道","
 ["產線斷網","網路斷了 10 分鐘，感測資料不能漏","現場先存著，連上後再補傳。同一筆送兩次，也只能算一次。",["dev","edge","lb","app","db","queue","worker"],{edge:"斷網先存著",queue:"補傳的排隊",db:"重複只算一次"}],
 ["警報狂響","同一台機器一分鐘連發 50 次警報","還沒修好的異常併進同一張單，師傅才不會收到 50 則通知。",["dev","edge","lb","app","db","queue","worker"],{app:"併進同一張單",db:"記住未結工單",worker:"只通知一次"}],
 ["不會修","新來的師傅沒遇過這個故障","AI 找出手冊和過去的做法。機台仍由人操作。",["web","lb","app","ai","docs"],{ai:"整理處理步驟",docs:"放手冊和舊紀錄"}]]}];
-const $=i=>document.getElementById(i);let sy=0,cur=0,sel="",tall,ph;
+const $=i=>document.getElementById(i);
+// 分頁：前兩個固定，後面由 works.js 決定
+const esc=t=>String(t).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";"),W0=typeof WORKS==="undefined"?[]:WORKS;
+$("works").innerHTML=W0.map(w=>`<section class="page" id="p-${esc(w.id)}" hidden><h2 class="ti">${esc(w.title)}</h2>${w.status?`<p class="stat">${esc(w.status)}</p>`:""}<p class="intro">${esc(w.intro)}</p>${w.problem||w.why||w.dropped?`<div class="think">${[["要解決的問題",w.problem],["為什麼這樣選",w.why],["放棄了什麼",w.dropped]].filter(x=>x[1]).map(x=>`<div><h3>${x[0]}</h3><p>${esc(x[1])}</p></div>`).join("")}</div>`:""}${w.flows.map(f=>`<div class="flow"><h3>${esc(f.name)}</h3><ol>${f.steps.map(t=>`<li><b>${esc(t[0])}</b>${esc(t[1])}</li>`).join("")}</ol></div>`).join("")}${w.image?`<p class="cap" style="margin:0 0 10px">完整架構圖，點圖可以放大</p><a class="pic" href="${esc(w.image)}"><img src="${esc(w.image)}" width="${+w.width}" height="${+w.height}" loading="lazy" alt="${esc(w.alt)}"></a>`:""}</section>`).join("");
+const TB=[["map","技術總覽"],["systems","系統設計"],...W0.map(w=>[w.id,w.tab])];
+function page(){const h=location.hash.slice(1),id=TB.some(t=>t[0]===h)?h:"map";for(const e of document.querySelectorAll(".page"))e.hidden=e.id!=="p-"+id;$("tabs").innerHTML=TB.map(t=>`<a href="#${esc(t[0])}"${t[0]===id?' aria-current="page"':""}>${esc(t[1])}</a>`).join("")}
+addEventListener("hashchange",page);page();let sy=0,cur=0,sel="",tall,ph;
 const ZN=["外網","入口","應用層","資料層","背景"],ZC=["#13243f","#cfe4f8","#fff1cf","#dcf4ea","#ece5fb"];
 // 手機的方框窄，第二行文字最多拆成兩行
 const wide=t=>[...t].reduce((a,c)=>a+(c.charCodeAt(0)<256?.58:1),0);
