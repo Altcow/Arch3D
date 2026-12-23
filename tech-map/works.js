@@ -2,6 +2,7 @@
 // problem、why、dropped 留空字串時，頁面不顯示那一欄。
 // links 是作品的公開網址 [按鈕文字, 網址]，沒有上線就留空。credits 是別人素材的來源標示。
 // arch 是系統架構圖：main 由左到右排（link 是中間的箭頭，用 | 換行），base 是下面的橫條。
+// group 是外框：{ group: 名稱, items: [...] }，把同一台主機或同一個 Docker 裡的東西包起來。
 // kind 決定顏色：front 前端、back 後端、data 資料、ext 外部服務、cloud 雲端與架設、dev 開發與測試、none 沒有用到。
 // shot: true 表示圖片是實際畫面，放在架構圖上面；沒寫就放在架構圖下面。圖片一律用靜態截圖。
 // 要放兩張以上的畫面，就用 images: [{ name, image, width, height, alt }, ...] 取代 image。
@@ -17,18 +18,23 @@ const WORKS = [
     dropped: "",                 // 考慮過但放棄了什麼
     arch: {
       main: [
-        { kind: "front", name: "前端", where: "使用者的瀏覽器", boxes: [
-          ["Vue", "提問、看答案、上傳文件"]
+        { kind: "front", name: "瀏覽器", where: "使用者的電腦或手機", boxes: [
+          ["Chrome、Safari 等", "打開網址，提問、看答案、上傳文件"]
         ] },
-        { link: "API" },
-        { kind: "back", name: "後端", where: "Docker 容器", boxes: [
-          ["C# API（.NET）", "收問題、找段落、問 AI"],
-          ["Ollama", "把文字轉成向量"]
-        ] },
-        { link: "讀寫資料" },
-        { kind: "data", name: "資料", where: "Docker 容器", boxes: [
-          ["PostgreSQL", "存資料和向量"],
-          ["pgvector", "找意思最相近的段落"]
+        { link: "打開網頁" },
+        { group: "Docker：同一台主機，跑四個容器", items: [
+          { kind: "front", name: "前端", where: "1 個容器", boxes: [
+            ["Vue", "提供網頁檔案給瀏覽器"]
+          ] },
+          { link: "API" },
+          { kind: "back", name: "後端", where: "2 個容器", boxes: [
+            ["C# API（.NET）", "收問題、找段落、問 AI"],
+            ["Ollama", "把文字轉成向量"]
+          ] },
+          { link: "讀寫|資料" },
+          { kind: "data", name: "資料", where: "1 個容器", boxes: [
+            ["PostgreSQL＋pgvector", "存資料和向量，找意思最相近的段落"]
+          ] }
         ] }
       ],
       base: [
@@ -67,7 +73,7 @@ const WORKS = [
         { kind: "back", name: "後端", where: ".NET 10", boxes: [
           ["ASP.NET Core Web API", "訂單、生產、物料、品質、會計"],
           ["JWT", "確認登入和權限"],
-          ["背景服務", "抓匯率、送通知、清舊紀錄"],
+          ["背景服務", "定時清理過期的紀錄"],
           ["EF Core、Dapper", "存取資料、跑報表"]
         ] },
         { link: "SQL" },
@@ -79,13 +85,13 @@ const WORKS = [
       ],
       base: [
         { kind: "ext", name: "外部服務", where: "", boxes: [
-          ["台灣銀行牌告匯率", "每天自動抓一次"],
-          ["LINE Messaging API", "廠內通知，設定後啟用"]
+          ["台灣銀行牌告匯率", "程式已寫，尚未完成實際串接"],
+          ["LINE Messaging API", "廠內通知，程式已寫，未啟用"]
         ] },
         { kind: "cloud", name: "雲端與架設", where: "", boxes: [
           ["GitHub Pages", "線上展示版：前端加模擬資料"],
           ["本機主機", "完整版：API 和 SQL Server"],
-          ["Dev Container", "用 Docker 準備開發環境"]
+          ["Dev Container", "用 Docker 準備開發環境，設定已寫，未啟用"]
         ] },
         { kind: "dev", name: "開發與測試", where: "", boxes: [
           ["Vite", "打包前端"],
