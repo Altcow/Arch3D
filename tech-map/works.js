@@ -1,6 +1,7 @@
 // 每個作品一個 tab。新增作品：複製一段 { ... }，改內容，圖片放在同一個資料夾。
 // problem、why、dropped 留空字串時，頁面不顯示那一欄。
 // shot: true 表示圖片是實際畫面，放在流程上面；沒寫就是架構圖，放在流程下面。圖片一律用靜態截圖。
+// 要放兩張以上的畫面，就用 images: [{ name, image, width, height, alt }, ...] 取代 image。
 const WORKS = [
   {
     id: "ai-docs",               // 網址會是 #ai-docs，定了就不要改，只用英文、數字和 -
@@ -84,6 +85,39 @@ const WORKS = [
     ],
     shot: true, image: "lord-domain.jpg", width: 1280, height: 720,
     alt: "城主領地的遊戲畫面。中央是城主府，周圍有民房、伐木場、採石場和農田，下方是建築選單。"
+  },
+  {
+    id: "donghan-qcard",
+    tab: "東漢Q卡",
+    title: "東漢Q卡：三國卡牌遊戲",
+    status: "個人作品，用 AI 提示詞獨立開發",
+    intro: "抽武將、組隊伍，再到大地圖上出征佔領土地。",
+    problem: "",
+    why: "",
+    dropped: "",
+    flows: [
+      { name: "抽卡時", steps: [
+        ["畫面", "玩家選卡池、按 10 抽"],
+        ["JavaScript", "檢查還剩幾抽"],
+        ["抽卡規則", "用機率和保底決定品階"],
+        ["HTML、CSS", "把卡片一張張翻開"],
+        ["瀏覽器儲存", "武將存進名冊"]
+      ]},
+      { name: "在大地圖出征時", steps: [
+        ["Canvas", "畫出六邊形地圖"],
+        ["畫面", "玩家選目標格和隊伍"],
+        ["找路程式", "算出路線和時間"],
+        ["行軍計時", "離線時也會繼續走"],
+        ["戰鬥引擎", "抵達後算出勝負"],
+        ["戰報", "記下結果，可以重播"]
+      ]}
+    ],
+    shot: true, images: [
+      { name: "抽卡", image: "qcard-draw.jpg", width: 1316, height: 740,
+        alt: "東漢Q卡的抽卡畫面。一次翻開十張武將卡，用金、紫、藍、青、白的邊框區分品階。" },
+      { name: "大地圖格子", image: "qcard-map.jpg", width: 1280, height: 720,
+        alt: "東漢Q卡的大地圖。整張地圖由六邊形格子組成，有城池、道路、山、田地和河流。" }
+    ]
   },
   {
     id: "mage-sandbox",
