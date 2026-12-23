@@ -55,8 +55,8 @@ button{font:inherit;color:inherit;background:none;cursor:pointer;border:1.5px so
 </main><script>
 // works.js 跟著網頁的更新時間換版本，不用手動改
 const at=Date.parse(document.lastModified)||0;document.write(`<script src="works.js?v=${at}"><\/script>`);
-// 瀏覽器還拿著舊頁面時，自動換成新版（同一版只試一次）
-const fresh=()=>location.protocol==="https:"&&fetch(location.pathname,{method:"HEAD",cache:"no-store"}).then(r=>{const t=Date.parse(r.headers.get("last-modified"));if(r.ok&&t>at&&sessionStorage.fresh!==String(t)){sessionStorage.fresh=t;return fetch(location.href.split("#")[0],{cache:"reload"}).then(()=>location.reload())}}).catch(()=>{});
+// 瀏覽器還拿著舊頁面時，自動換成新版（各主機的時間會差幾秒，所以差 30 秒以上才算新版；同一版只試一次）
+const fresh=()=>location.protocol==="https:"&&fetch(location.pathname,{method:"HEAD",cache:"no-store"}).then(r=>{const t=Date.parse(r.headers.get("last-modified"));if(r.ok&&t>at+30000&&sessionStorage.fresh!==String(t)){sessionStorage.fresh=t;return fetch(location.href.split("#")[0],{cache:"reload"}).then(()=>location.reload())}}).catch(()=>{});
 fresh();document.addEventListener("visibilitychange",()=>{if(!document.hidden)fresh()});
 </script><script>{
 // 方框 id:[欄,列,名稱,一句話,（保留）,顏色類,做什麼,常見工具,沒有它會怎樣]；欄 0 = 地圖下方
