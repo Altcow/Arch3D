@@ -1,6 +1,7 @@
 // 每個作品一個 tab。新增作品：複製一段 { ... }，改內容，圖片放在同一個資料夾。
 // problem、why、dropped 留空字串時，頁面不顯示那一欄。
-// arch 是系統架構圖：main 由左到右排（link 是中間的箭頭），base 是下面的橫條。
+// links 是作品的公開網址 [按鈕文字, 網址]，沒有上線就留空。credits 是別人素材的來源標示。
+// arch 是系統架構圖：main 由左到右排（link 是中間的箭頭，用 | 換行），base 是下面的橫條。
 // kind 決定顏色：front 前端、back 後端、data 資料、ext 外部服務、cloud 雲端與架設、dev 開發與測試、none 沒有用到。
 // shot: true 表示圖片是實際畫面，放在架構圖上面；沒寫就放在架構圖下面。圖片一律用靜態截圖。
 // 要放兩張以上的畫面，就用 images: [{ name, image, width, height, alt }, ...] 取代 image。
@@ -49,6 +50,7 @@ const WORKS = [
     tab: "MES 腳踏車",
     title: "BikeMES：腳踏車工廠製造管理系統",
     status: "個人作品，用 AI 提示詞獨立開發",
+    links: [["打開展示版", "https://altcow.github.io/BikeMES-web/"]],
     intro: "從接單、排程、生產、品檢到出貨和會計，都在同一套系統裡完成。",
     problem: "",
     why: "",
@@ -101,6 +103,7 @@ const WORKS = [
     tab: "城主領地",
     title: "城主領地：經營一座城",
     status: "個人作品，用 AI 提示詞獨立開發",
+    links: [["開始玩", "https://altcow.github.io/LordDomain_city/"]],
     intro: "蓋房子、收資源、解鎖科技，讓城市越來越繁榮。用瀏覽器就能玩，沒有網路也可以。",
     problem: "",
     why: "",
@@ -136,6 +139,7 @@ const WORKS = [
     tab: "東漢Q卡",
     title: "東漢Q卡：三國卡牌遊戲",
     status: "個人作品，用 AI 提示詞獨立開發",
+    links: [["開始玩", "https://altcow.github.io/LordDomain/"]],
     intro: "抽武將、組隊伍，再到大地圖上出征佔領土地。",
     problem: "",
     why: "",
@@ -176,6 +180,7 @@ const WORKS = [
     tab: "法師練習場",
     title: "見習法師練習場",
     status: "個人作品，用 AI 提示詞獨立開發",
+    links: [["開始玩", "https://altcow.github.io/MageSandbox/"]],
     intro: "3D 動作遊戲，用來練習施法手感。可以單人練習，也可以開房間多人對戰。",
     problem: "",
     why: "",
@@ -188,7 +193,7 @@ const WORKS = [
           ["HTML、CSS", "選單、血條、觸控按鈕"],
           ["localStorage", "記住設定和配裝"]
         ] },
-        { link: "REST 送出 SSE 接收" },
+        { link: "REST 送出|SSE 接收" },
         { kind: "back", name: "雲端後端", where: "Google 代管，不用自己架伺服器", boxes: [
           ["Firebase Realtime Database", "即時轉送位置和招式"],
           ["安全規則", "檢查房間和寫入的資料"]
@@ -208,14 +213,110 @@ const WORKS = [
         ] }
       ]
     },
-    shot: true, image: "mage-sandbox.jpg", width: 1280, height: 720,
-    alt: "見習法師練習場的遊戲畫面。法師站在海島上，前方剛放出一道火牆，右下角是法術按鈕。"
+    shot: true, images: [
+      { name: "法師：隕石墜擊", image: "mage-meteor.jpg", width: 1280, height: 720,
+        alt: "法師站在海島上，一顆巨大的隕石帶著火光從天空砸下來，畫面上跳出傷害數字。" },
+      { name: "劍士：旋風斬", image: "mage-whirl.jpg", width: 1280, height: 720,
+        alt: "劍士原地大旋轉，藍白色的劍光往四周散開，畫面上寫著旋風斬。" }
+    ]
+  },
+  {
+    id: "board-game",
+    tab: "桌遊",
+    title: "多人連線桌遊平台",
+    status: "個人作品，用 AI 提示詞獨立開發",
+    links: [],
+    intro: "輸入房號就能一起玩，每個人用自己的手機，人不夠時由電腦補位。畫面是狼人殺，左右是兩位玩家的手機。",
+    problem: "",
+    why: "",
+    dropped: "",
+    arch: {
+      main: [
+        { kind: "front", name: "前端", where: "每位玩家的手機", boxes: [
+          ["Three.js", "畫 3D 夜晚小鎮和角色"],
+          ["HTML、CSS", "玩家名單、投票、事件紀錄"],
+          ["localStorage", "記住座位，斷線可以接回"]
+        ] },
+        { link: "WebSocket|即時連線" },
+        { kind: "back", name: "後端", where: "Cloudflare 上，一個房間一份", boxes: [
+          ["Worker", "依房號帶到同一個房間"],
+          ["Durable Object", "房間的主機，以它的紀錄為準"],
+          ["規則引擎", "檢查動作、發身分、計票"],
+          ["資訊過濾", "每人只收到自己能看的內容"],
+          ["電腦玩家", "人數不足時補位"]
+        ] },
+        { link: "存檔、還原" },
+        { kind: "data", name: "資料", where: "跟著房間保存", boxes: [
+          ["房間快照", "房間休眠後，可以接著玩"],
+          ["定時器", "回合倒數、清掉閒置的房間"]
+        ] }
+      ],
+      base: [
+        { kind: "cloud", name: "雲端與架設", where: "", boxes: [
+          ["Cloudflare Workers", "網頁和連線用同一個網址"],
+          ["Node.js 伺服器", "在自己的電腦開發時使用"],
+          ["PWA", "可以加到手機桌面"]
+        ] },
+        { kind: "dev", name: "開發與測試", where: "", boxes: [
+          ["TypeScript", "前後端共用同一套規則"],
+          ["Vite", "打包前端"],
+          ["自動測試", "檢查規則和多人連線"],
+          ["GitHub Actions", "更新程式後自動檢查"]
+        ] }
+      ]
+    },
+    shot: true, image: "board-game.jpg", width: 1688, height: 1560,
+    alt: "狼人殺的兩支手機畫面。兩位玩家在同一個房間，看到同一個 3D 夜晚小鎮，但下方可以做的動作不同。"
+  },
+  {
+    id: "wolf-night",
+    tab: "大野狼",
+    title: "大野狼來了：兩支手機一起玩",
+    status: "個人作品，用 AI 提示詞獨立開發",
+    links: [["小朋友的手機", "https://altcow.github.io/WolfNight/"], ["家長的手機", "https://altcow.github.io/WolfNight/parent.html"]],
+    intro: "小朋友在一支手機上躲大野狼，家長用另一支手機看狀況，隨時叫狼出現或走開。",
+    problem: "",
+    why: "",
+    dropped: "",
+    arch: {
+      main: [
+        { kind: "front", name: "小朋友的手機", where: "遊戲畫面，產生 6 位數配對碼", boxes: [
+          ["Three.js", "畫 3D 房間和大野狼"],
+          ["JavaScript", "狼的行動、躲藏、抓到判定"],
+          ["Web Audio", "即時合成狼叫和腳步聲"],
+          ["麥克風", "家長開啟後，狼會聽到聲音"]
+        ] },
+        { link: "送出狀態|收到指令" },
+        { kind: "back", name: "中間的雲端", where: "Firebase，不用自己架伺服器", boxes: [
+          ["Realtime Database", "兩邊寫入，另一邊馬上收到"],
+          ["房間", "用配對碼把兩支手機連在一起"],
+          ["匿名登入", "不用註冊帳號"]
+        ] },
+        { link: "看到狀態|下指令" },
+        { kind: "front", name: "家長的手機", where: "遙控畫面，輸入配對碼", boxes: [
+          ["即時狀態", "狼在哪裡、小朋友幾顆星"],
+          ["遙控按鈕", "叫狼出現、走開、暫停"],
+          ["設定", "嚇人程度、音量、麥克風"],
+          ["互動紀錄", "看剛剛發生什麼事"]
+        ] }
+      ],
+      base: [
+        { kind: "cloud", name: "雲端與架設", where: "", boxes: [
+          ["GitHub Pages", "放網頁檔案，打開網址就能用"],
+          ["Service Worker", "沒網路時，小朋友的手機可以單獨玩"],
+          ["PWA", "可以加到手機桌面"]
+        ] }
+      ]
+    },
+    shot: true, image: "wolf-night.jpg", width: 1600, height: 1410,
+    alt: "兩支手機的畫面。左邊是小朋友的遊戲，大野狼在房間裡走動；右邊是家長的遙控畫面，有叫狼發現小孩、叫狼走開、暫停和嚇人程度。"
   },
   {
     id: "happy-academy",
     tab: "兒童英語練習",
     title: "快樂學園：兒童英語練習",
     status: "個人作品，用 AI 提示詞獨立開發",
+    links: [["開始玩", "https://altcow.github.io/happy-academy-web/"]],
     intro: "給 3 到 6 歲的孩子，用點一點、拖一拖的小遊戲學英語和數字，每一題都有語音。",
     problem: "",
     why: "",
@@ -228,7 +329,7 @@ const WORKS = [
           ["Pinia、Vue Router", "管理狀態和換頁"],
           ["Web Audio", "播放語音和音效"]
         ] },
-        { link: "讀題目 存進度" },
+        { link: "讀題目|存進度" },
         { kind: "data", name: "資料", where: "跟著網頁下載，進度留在裝置", boxes: [
           ["JSON 題庫", "每一關的題目"],
           ["m4a 語音", "每一句先錄好"],
@@ -253,7 +354,17 @@ const WORKS = [
         ] }
       ]
     },
-    shot: true, image: "happy-academy.jpg", width: 1280, height: 720,
-    alt: "快樂學園的地圖畫面。中間是知識樹，周圍有數字穀倉、ABC 樹屋、形狀城堡、動物園和故事屋。"
+    shot: true, images: [
+      { name: "英文故事《獅子與小老鼠》", image: "happy-lion.jpg", width: 1280, height: 720,
+        alt: "英文故事頁。獅子和小老鼠在草地上說話，下方有英文句子 Please let me go, said the mouse. One day, I will help you. 和中文翻譯。" },
+      { name: "學區地圖", image: "happy-academy.jpg", width: 1280, height: 720,
+        alt: "快樂學園的地圖畫面。中間是知識樹，周圍有數字穀倉、ABC 樹屋、形狀城堡、動物園和故事屋。" }
+    ],
+    creditNote: "這是非商業的個人作品。以下語音來自他人，其他素材的來源列在遊戲裡的「家長區 → 版權與致謝」。",
+    credits: [
+      ["英文單音 12 個（th、ar、oi 等）", "Philip Neal Whitman，俄亥俄州立大學 Intercultural English Language Programs", "CC BY-NC", "https://ielp.ehe.osu.edu/IPA_English", "從 PDF 取出並剪輯，部分由兩個單音接成"],
+      ["英文單音 3 個（ng、長短 oo）", "Peter Isotalo、Denelson83，Wikimedia Commons", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/", "剪輯過，剪輯後的檔案同樣以 CC BY-SA 3.0 提供"],
+      ["英文單音 3 個（sh、ch、長 e）", "Copyright (c) 2020, Curious Learning（Feed the Monster）", "BSD 2-Clause", "https://github.com/curiouslearning/ftm-languagepacks/blob/master/LICENSE", "剪去靜音、調整音量"]
+    ]
   }
 ];
